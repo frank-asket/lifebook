@@ -47,6 +47,7 @@ enum VerificationStatus {
 // ============================================================
 
 model User {
+  teachingProgress TeachingProgress[]
   bibleReadingHistory BibleReadingHistory[]
   bibleReadingEnrollments BibleReadingPlanEnrollment[]
   id          String   @id @default(cuid())
@@ -177,6 +178,33 @@ model Sermon {
   publishedAt DateTime?
   creatorId   String
   createdAt   DateTime  @default(now())
+  /// "direct" plays mediaKey from an approved host; "youtube" plays externalId in YouTube's official player.
+  provider    String    @default("direct")
+  /// YouTube video ID (11 characters) when provider is "youtube".
+  externalId  String?
+  /// YouTube channel of the video; it must stay in YOUTUBE_APPROVED_CHANNEL_IDS to remain visible.
+  channelId   String?
+  /// Last successful YouTube eligibility check (public, embeddable, processed, not age-restricted).
+  verifiedAt  DateTime?
+  progress    TeachingProgress[]
+
+  @@unique([provider, externalId])
+}
+
+/// Where a member is in a LifeBook teaching. Private to that member; removed with the account.
+model TeachingProgress {
+  userId          String
+  sermonId        String
+  positionSeconds Int       @default(0)
+  durationSeconds Int?
+  completedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sermon          Sermon    @relation(fields: [sermonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, sermonId])
+  @@index([userId, updatedAt])
 }
 
 // ============================================================

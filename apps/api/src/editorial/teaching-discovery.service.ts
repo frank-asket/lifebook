@@ -20,13 +20,25 @@ export class TeachingDiscoveryService {
   }
   async verifyVideo(auth: string | undefined, channelId: string, videoId: string) {
     await this.editorial.requireEditor(auth);
-    const { channels, key } = this.configuration();
+    const { channels } = this.configuration();
     if (typeof channelId !== 'string' || !CHANNEL.test(channelId) || !channels.includes(channelId) || typeof videoId !== 'string' || !VIDEO.test(videoId)) throw new BadRequestException('Choose a video from a configured channel');
-    if (!key) throw new ServiceUnavailableException('YouTube discovery is not configured');
+    const eligible = await this.eligibleVideo(videoId);
+    if (eligible?.channelId !== channelId) throw new BadRequestException('This video is no longer eligible for discovery');
+    return `https://www.youtube.com/watch?v=${videoId}`;
+  }
+  /**
+   * Current YouTube eligibility, without an auth check (callers authorize first): an approved channel's
+   * public, processed, embeddable video that is not age-restricted. null means not eligible right now.
+   */
+  async eligibleVideo(videoId: string): Promise<{ channelId: string } | null> {
+    const { channels, key } = this.configuration();
+    if (typeof videoId !== 'string' || !VIDEO.test(videoId)) return null;
+    if (!key) throw new ServiceUnavailableException('YouTube is not configured on this server');
     const rows = await this.request('videos', { part: 'snippet,status,contentDetails', id: videoId }, key);
     const video = rows.items.find(item => item.id === videoId);
-    if (!video || video.snippet?.channelId !== channelId || video.status?.privacyStatus !== 'public' || video.status?.embeddable !== true || video.status?.uploadStatus !== 'processed' || video.contentDetails?.contentRating?.ytRating === 'ytAgeRestricted') throw new BadRequestException('This video is no longer eligible for discovery');
-    return `https://www.youtube.com/watch?v=${videoId}`;
+    const channelId = video?.snippet?.channelId;
+    if (!video || typeof channelId !== 'string' || !channels.includes(channelId) || video.status?.privacyStatus !== 'public' || video.status?.embeddable !== true || video.status?.uploadStatus !== 'processed' || video.contentDetails?.contentRating?.ytRating === 'ytAgeRestricted') return null;
+    return { channelId };
   }
   private async request(resource: string, parameters: Record<string, string>, key: string): Promise<ResponseData> {
     const url = new URL(`https://www.googleapis.com/youtube/v3/${resource}`);
