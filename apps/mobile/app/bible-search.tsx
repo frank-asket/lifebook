@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
+import { useFocusReload } from '../lib/use-focus-reload';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
-import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useApp } from '../lib/app';
 import { api } from '../lib/api';
 import { Button, Card, ErrorLine, Row, Screen } from '../components/ui';
@@ -28,7 +29,7 @@ export default function Search() {
   const [query, setQuery] = useState(''); const [search, setSearch] = useState(''); const [retry, setRetry] = useState(0); const [error, setError] = useState('');
   const [result, setResult] = useState<SearchResult | null>(null);
   const [scriptureOnly, setScriptureOnly] = useState(false); const [offset, setOffset] = useState(0); const [data, setData] = useState<ScriptureSearch | null>(null);
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     if (search.length < 2) return;
     const controller = new AbortController(); setError('');
     if (scriptureOnly) {
@@ -39,7 +40,8 @@ export default function Search() {
       api<SearchResult>(`/search?q=${encodeURIComponent(search)}&locale=${bibleLocale}`, null, { signal: controller.signal }).then(value => { if (!controller.signal.aborted) setResult(value); }).catch(e => { if (!controller.signal.aborted) setError(errorMessage(e, lang)); });
     }
     return () => controller.abort();
-  }, [bibleLocale, version, search, offset, retry, lang, scriptureOnly]));
+  }, [bibleLocale, version, search, offset, lang, scriptureOnly]);
+  useFocusReload(load, retry);
   const run = () => { setSearch(query.trim()); setOffset(0); setScriptureOnly(false); };
   const open = (href: string) => {
     const target = route(href); if (!target) return;

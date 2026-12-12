@@ -1,6 +1,6 @@
 'use client';
 import { useAuth } from '@clerk/nextjs';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, Highlighter, NotebookPen, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
@@ -16,7 +16,7 @@ export function AnnotationPanel({ chapterId, locale, initialVerse, onDirtyChange
 }
 function AnnotationEditor({ chapterId, locale, initialVerse, onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void; initialVerse?: string; chapterId: string; locale: 'en' | 'fr' }) {
   const { getToken } = useAuth();
-  const tr = (en: string, fr: string) => locale === 'fr' ? fr : en;
+  const tr = useCallback((en: string, fr: string) => locale === 'fr' ? fr : en, [locale]);
   const [items, setItems] = useState<Annotation[]>([]);
   const [verse, setVerse] = useState(initialVerse || '1');
   const [bookmark, setBookmark] = useState(false);
@@ -42,12 +42,13 @@ function AnnotationEditor({ chapterId, locale, initialVerse, onDirtyChange }: { 
       try {
         const token = await getToken(); if (!token) throw new Error(tr('Please sign in again.', 'Reconnectez-vous.'));
         const data = await api<Annotation[]>(`/bible-annotations?locale=${locale}&chapterId=${encodeURIComponent(chapterId)}`, token, { signal: controller.signal });
-        if (!controller.signal.aborted) { setItems(data); const selected = data.find(item => item.passageId === passageId); setBookmark(selected?.bookmarked ?? false); setHighlight(selected?.highlight ?? ''); setNote(selected?.note ?? ''); }
+        // The verse selection effect below applies the saved values once the list arrives.
+        if (!controller.signal.aborted) setItems(data);
       } catch (e) { if (!controller.signal.aborted) { setLoadFailed(true); setError(errorMessage(e, locale)); } }
       finally { if (!controller.signal.aborted) setLoading(false); }
     })();
     return () => controller.abort();
-  }, [chapterId, locale, getToken, retry]);
+  }, [chapterId, locale, getToken, retry, tr]);
   useEffect(() => {
     setBookmark(current?.bookmarked ?? false); setHighlight(current?.highlight ?? ''); setNote(current?.note ?? '');
   }, [verse, current]);
@@ -60,7 +61,7 @@ function AnnotationEditor({ chapterId, locale, initialVerse, onDirtyChange }: { 
     };
     window.addEventListener('beforeunload', warn); document.addEventListener('click', navigate, true);
     return () => { window.removeEventListener('beforeunload', warn); document.removeEventListener('click', navigate, true); };
-  }, [dirty, locale]);
+  }, [dirty, locale, tr]);
   function selectVerse(value: string) {
     if (dirty && !window.confirm(tr('Discard unsaved changes?', 'Abandonner les modifications ?'))) return;
     setVerse(value); setOlder(null); setError(''); setMessage('');

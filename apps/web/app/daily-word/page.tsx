@@ -23,9 +23,8 @@ type Session = {
 const remember = (key: string, value?: string) => { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch { /* storage unavailable */ } return null; };
 
 export default function DailyWordPage() {
-  const { language } = useLanguage();
+  const { language, tr } = useLanguage();
   const { getToken, isLoaded, isSignedIn, userId } = useAuth();
-  const tr = (en: string, fr: string) => language === 'fr' ? fr : en;
   const { word, loading: wordLoading, error: wordError, date, retry } = useDailyWord();
   const [session, setSession] = useState<Session | null>(null);
   const [step, setStep] = useState(0);
@@ -61,12 +60,13 @@ export default function DailyWordPage() {
         setSession(current); setReflection(current?.reflection?.content || '');
         const requested = new URLSearchParams(window.location.search).get('step');
         setStep(initialDailyWordStep(requested, current?.steps.map(done => done.step)));
-        if (requested !== null && /^[0-4]$/.test(requested)) { if (word) setReading({ word, date }); setOpen(true); }
+        // Opening prayer time from the link; the passage is set once the Word is available.
+        if (requested !== null && /^[0-4]$/.test(requested)) setOpen(true);
       } catch (e) { if (active) setError(errorMessage(e, language)); }
       finally { if (active) setLoading(false); }
     })();
     return () => { active = false; };
-  }, [sessionDate, isLoaded, isSignedIn, userId, getToken, attempt]);
+  }, [sessionDate, isLoaded, isSignedIn, userId, getToken, attempt, language, tr]);
 
   useEffect(() => { if (open && !reading && word) setReading({ word, date }); }, [open, reading, word, date]);
   useEffect(() => { if (word) reportScripture(`word:${language}:${word.date}`, word.verse.fumsToken); }, [word, language]);

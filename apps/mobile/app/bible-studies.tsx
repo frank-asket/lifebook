@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusReload } from '../lib/use-focus-reload';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useSession } from '../lib/app';
 import { api, requireToken } from '../lib/api';
 import { Button, Card, ErrorLine, Press, Row, Screen, SectionLabel } from '../components/ui';
@@ -20,14 +21,15 @@ export default function BibleStudies() {
   const [attempt, setAttempt] = useState(0);
   const [method, setMethod] = useState<StudyMethod | null>(null);
   const [query, setQuery] = useState('');
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     const controller = new AbortController();
     setItems(null); setError('');
     api<StudySummary[]>(`/bible-studies?locale=${lang === 'fr' ? 'fr' : 'en'}`, null, { signal: controller.signal })
       .then(rows => { if (!controller.signal.aborted) setItems(rows); })
       .catch(e => { if (!controller.signal.aborted) setError(errorMessage(e, lang)); });
     return () => controller.abort();
-  }, [attempt, lang]));
+  }, [lang]);
+  useFocusReload(load, attempt);
   if (id) return <StudyReader key={`${id}:${session.userId ?? 'signed-out'}`} id={id} onBack={() => setId(null)} />;
   const shown = items?.filter(item => matchesStudy(item, method, query)) ?? [];
   const filtering = method !== null || query.trim() !== '';
@@ -72,7 +74,7 @@ function StudyReader({ id, onBack }: { id: string; onBack: () => void }) {
   const mounted = useRef(true);
   const saving = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     const controller = new AbortController();
     setError(''); setPrivateError(''); setMine(null);
     api<StudySeries>(`/bible-studies/${encodeURIComponent(id)}`, null, { signal: controller.signal })
@@ -87,7 +89,8 @@ function StudyReader({ id, onBack }: { id: string; onBack: () => void }) {
       } catch (e) { if (!controller.signal.aborted) setPrivateError(errorMessage(e, lang)); }
     })();
     return () => controller.abort();
-  }, [id, session.isSignedIn, session.getToken, lang, retry]));
+  }, [id, session.isSignedIn, session.getToken, lang]);
+  useFocusReload(load, retry);
 
   const lessons = series ? orderedLessons(series) : [];
   const lesson = lessons.find(value => value.id === lessonId) ?? lessons[0];

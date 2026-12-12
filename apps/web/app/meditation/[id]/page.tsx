@@ -23,7 +23,7 @@ export default function MeditationDetailPage() {
       .catch(e => { if (!controller.signal.aborted) setError(errorMessage(e, language)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [id,retry]);
+  }, [id,retry,language]);
   return <Shell title={tr("Meditation","Méditation")}><div className="meditation-page"><h1 className="page-heading">{tr("Meditation","Méditation")}</h1>
     {loading ? <section className="meditation-status-card" role="status"><div className="meditation-loading-mark" />{tr("Loading meditation…","Chargement de la méditation…")}</section>
       : error ? <section className="meditation-status-card" role="alert"><h2>{tr("Unable to open meditation","Impossible de charger la méditation")}</h2><p>{error}</p><button className="btn btn-primary" onClick={()=>setRetry(n=>n+1)}>{tr("Try again","Réessayer")}</button> <Link className="btn btn-soft" href="/meditation">{tr("Return to Daily Meditation","Retour à la méditation du jour")}</Link></section>

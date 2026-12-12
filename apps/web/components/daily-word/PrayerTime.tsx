@@ -29,7 +29,7 @@ function ring(context: AudioContext | null) {
 
 export function PrayerTime(props: Props) {
   const { word, language, length, step, done, busy, error, signedIn, reflection, onReflection, reflectionDirty, sound, onSound, onBack, onContinue, onGoTo, onClose } = props;
-  const tr = (en: string, fr: string) => language === 'fr' ? fr : en;
+  const tr = useCallback((en: string, fr: string) => language === 'fr' ? fr : en, [language]);
   const labels = [tr('Understand', 'Comprendre'), tr('Meditate', 'Méditer'), tr('Reflect', 'Réfléchir'), tr('Pray', 'Prier'), tr('Live the Word', 'Vivre la Parole')];
   const heading = useRef<HTMLHeadingElement>(null);
   const audio = useRef<AudioContext | null>(null);
@@ -50,7 +50,7 @@ export function PrayerTime(props: Props) {
   const close = useCallback(() => {
     if (reflectionDirty && !window.confirm(tr('Leave without saving your reflection?', 'Quitter sans enregistrer votre réflexion ?'))) return;
     onClose();
-  }, [reflectionDirty, onClose, language]);
+  }, [reflectionDirty, onClose, tr]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     window.addEventListener('keydown', onKey);

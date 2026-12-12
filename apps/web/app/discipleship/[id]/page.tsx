@@ -15,8 +15,7 @@ export default function PathPage() {
   return <PathView key={`${id}:${userId ?? 'signed-out'}`} id={id} />;
 }
 function PathView({ id }: { id: string }) {
-  const { language } = useLanguage();
-  const tr = (en: string, fr: string) => language === 'fr' ? fr : en;
+  const { language, tr } = useLanguage();
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [path, setPath] = useState<PathDetail | null>(null);
   const [state, setState] = useState<PathState | null>(null);
@@ -44,7 +43,7 @@ function PathView({ id }: { id: string }) {
       } catch (e) { if (!controller.signal.aborted) setPrivateError(errorMessage(e, language)); }
     })();
     return () => controller.abort();
-  }, [endpoint, isLoaded, isSignedIn, getToken, attempt, language]);
+  }, [endpoint, isLoaded, isSignedIn, getToken, attempt, language, tr]);
   const lesson = path?.lessons.find(item => item.id === selected) ?? path?.lessons[0];
   const done = !!state?.enrollment?.completions.some(item => item.lessonId === lesson?.id);
   async function write() {

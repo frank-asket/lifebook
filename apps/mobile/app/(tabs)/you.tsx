@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusReload } from '../../lib/use-focus-reload';
 import { Text, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp, useSession } from '../../lib/app';
 import { Button, Card, ErrorLine, Row, Screen, SectionLabel, Segmented } from '../../components/ui';
@@ -21,7 +22,7 @@ export default function You() {
   const [attempt, setAttempt] = useState(0);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     if (!session.isSignedIn) return;
     const controller = new AbortController();
     setLanguageReady(false); setLanguageError('');
@@ -37,7 +38,8 @@ export default function You() {
       } catch (e) { if (!controller.signal.aborted) setLanguageError(errorMessage(e, lang)); }
     })();
     return () => controller.abort();
-  }, [session.isSignedIn, session.getToken, setPrefs, attempt]));
+  }, [session.isSignedIn, session.getToken, setPrefs, lang]);
+  useFocusReload(load, attempt);
 
   async function changeLanguage(language: 'en' | 'fr') {
     if (!session.isSignedIn) { setPrefs({ lang: language }); return; }

@@ -30,6 +30,8 @@ export default function Bible() {
   const scroller = useRef<ScrollView>(null);
   const positions = useRef<Record<number, { top?: number; lines?: { text: string; y: number }[] }>>({});
   const positioned = useRef<string | null>(null);
+  // The verse is read here, not listed as a dependency, so picking a verse does not reload the chapter.
+  const verse = useRef(prefs.verse); verse.current = prefs.verse;
   const version = versionFor(bibleLocale, prefs.bibleVersions);
   const chapterId = prefs.chapterId ?? 'JHN.1';
   const bookId = chapterId.split('.')[0];
@@ -57,10 +59,10 @@ export default function Bible() {
         if (controller.signal.aborted) return;
         const items = await api<Annotation[]>(`/bible-annotations?locale=${bibleLocale}&chapterId=${encodeURIComponent(chapterId)}`, token, { signal: controller.signal });
         if (!controller.signal.aborted) setAnnotations({ key: annotationKey, items, error: '' });
-      } catch { if (!controller.signal.aborted) setAnnotations({ key: annotationKey, items: [], error: tr('Your saved verses could not be loaded.', 'Vos versets enregistrés n’ont pas pu être chargés.') }); }
+      } catch { if (!controller.signal.aborted) setAnnotations({ key: annotationKey, items: [], error: t.bible.error }); }
     })();
     return () => controller.abort();
-  }, [annotationKey, session.isSignedIn, session.getToken, annotationAttempt]);
+  }, [annotationKey, bibleLocale, chapterId, t.bible.error, session.isSignedIn, session.getToken, annotationAttempt]);
 
   // First open: pick up where the reader left off on any device.
   useEffect(() => {
@@ -71,7 +73,7 @@ export default function Bible() {
     session.getToken().then(token => active && token ? api<{ locale: 'en' | 'fr'; chapterId: string } | null>('/bible-reading/continue', token) : null)
       .then(item => { if (active && item) setPrefs({ chapterId: item.chapterId, bibleLocale: item.locale }); }).catch(() => undefined);
     return () => { active = false; };
-  }, [session.isSignedIn, prefs.chapterId, session.getToken, setPrefs]);
+  }, [session, prefs.chapterId, setPrefs]);
 
   useEffect(() => {
     let active = true;
@@ -90,7 +92,7 @@ export default function Bible() {
         if (!active) return;
         positions.current = {}; positioned.current = null; setContent(r.data);
         scroller.current?.scrollTo({ y: 0, animated: false });
-        if (session.isSignedIn) requireToken(session.getToken).then(token => active ? api('/bible-reading/history', token, { method: 'PUT', body: JSON.stringify({ locale: bibleLocale, chapterId, ...(prefs.verse ? { verse: prefs.verse } : {}) }) }) : null).catch(() => { if (active) setPlaceFailed(true); });
+        if (session.isSignedIn) requireToken(session.getToken).then(token => active ? api('/bible-reading/history', token, { method: 'PUT', body: JSON.stringify({ locale: bibleLocale, chapterId, ...(verse.current ? { verse: verse.current } : {}) }) }) : null).catch(() => { if (active) setPlaceFailed(true); });
       })
       .catch(() => { if (active) setError(t.bible.error); });
     return () => { active = false; };

@@ -45,7 +45,7 @@ export function MeditationDetail({ id, onClose, onChanged }: { id: string; onClo
       } catch (e) { if (!controller.signal.aborted) setStateError(errorMessage(e, lang)); }
     })();
     return () => controller.abort();
-  }, [id, session.isSignedIn, session.getToken, retry]);
+  }, [id, session.isSignedIn, session.getToken, retry, lang]);
   const dirty = personal !== null && draft.trim() !== personal.reflection.trim();
   const close = () => {
     if (saving.current) return;

@@ -34,7 +34,7 @@ export default function Settings() {
       catch (error) { if (active) setError(errorMessage(error, language)); }
     })();
     return () => { active = false; };
-  }, [getToken, userId, isLoaded, retry]);
+  }, [getToken, userId, isLoaded, retry, language]);
   async function saveLanguage() {
     setSaving(true); setSaveError(''); setSaved(false);
     try {

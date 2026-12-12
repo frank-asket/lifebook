@@ -38,13 +38,14 @@ export default function Today() {
         api<HomeSummary>('/me/home', token),
       ]);
       if (!active) return;
-      if (s.status === 'fulfilled') setToday(s.value);
+      // A session from another day is not today's progress: a new day clears the card.
+      if (s.status === 'fulfilled' && s.value.journeyDate.slice(0, 10) === date) setToday(s.value); else setToday(null);
       if (h.status === 'fulfilled') setRecent(h.value);
       if (r.status === 'fulfilled') setReading(r.value);
       if (home.status === 'fulfilled') setSummary(home.value); else setSummary(null);
     })();
     return () => { active = false; };
-  }, [session.isSignedIn, session.getToken, date]));
+  }, [session, date]));
 
   const done = DAILY_WORD_STEPS.map(step => Boolean(today?.steps.some(s => s.step === step)));
   const doneCount = done.filter(Boolean).length;

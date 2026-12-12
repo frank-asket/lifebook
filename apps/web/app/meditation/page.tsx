@@ -41,7 +41,7 @@ export default function DailyMeditationPage() { const {language}=useLanguage(); 
         setState({ item: null, loading: false, error: '' });
         return;
       }
-      setState({ item: null, loading: false, error: errorMessage(error, language) });
+      setState({ item: null, loading: false, error: errorMessage(error, locale) });
     }
   }, [locale]);
 

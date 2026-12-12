@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusReload } from '../lib/use-focus-reload';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useApp, useSession } from '../lib/app';
 import { api, requireToken } from '../lib/api';
 import { Button, Card, ErrorLine, Row, Screen, SectionLabel } from '../components/ui';
@@ -27,7 +28,7 @@ export default function ReadingPlans() {
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     const controller = new AbortController();
     setPlans(null); setError(''); setPrivateError(''); setPrivateReady(false);
     api<Plan[]>(`/bible-reading/plans?locale=${lang}`, null, { signal: controller.signal })
@@ -43,7 +44,8 @@ export default function ReadingPlans() {
     })();
     else setMine([]);
     return () => controller.abort();
-  }, [lang, session.isSignedIn, session.getToken, retry]));
+  }, [lang, session.isSignedIn, session.getToken]);
+  useFocusReload(load, retry);
 
   useEffect(() => {
     if (!id) { setPlan(null); return; }

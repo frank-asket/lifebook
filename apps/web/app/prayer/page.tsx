@@ -1,6 +1,6 @@
 'use client';
 import { useAuth } from '@clerk/nextjs';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { HeartHandshake, LockKeyhole, CheckCircle2, NotebookPen, Plus } from 'lucide-react';
 import { Shell } from '../../components/shell';
@@ -35,7 +35,7 @@ export default function Prayer() {
 }
 
 function Journal({ language }: { language: 'en' | 'fr' }) {
-  const { getToken } = useAuth(); const tr = (en: string, fr: string) => language === 'fr' ? fr : en;
+  const { getToken } = useAuth(); const tr = useCallback((en: string, fr: string) => language === 'fr' ? fr : en, [language]);
   const [items, setItems] = useState<PrayerSummary[]>([]); const [loading, setLoading] = useState(true); const [loadError, setLoadError] = useState(''); const [reload, setReload] = useState(0); const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [selected, setSelected] = useState<PrayerEntry | null>(null);
   const [title, setTitle] = useState(''); const [body, setBody] = useState(''); const [showTitle, setShowTitle] = useState(false);
@@ -49,12 +49,12 @@ function Journal({ language }: { language: 'en' | 'fr' }) {
 
   useEffect(() => {
     const controller = new AbortController(); setLoading(true); setLoadError('');
-    (async () => { try { const page = await prayerApi.page(await token(), undefined, controller.signal); if (!controller.signal.aborted) { setItems(page.items); setNextCursor(page.nextCursor); } } catch (e) { if (!controller.signal.aborted) setLoadError(errorMessage(e, language)); } finally { if (!controller.signal.aborted) setLoading(false); } })();
+    (async () => { try { const value = await getToken(); if (!value) throw new Error(tr('Please sign in again.', 'Reconnectez-vous.')); const page = await prayerApi.page(value, undefined, controller.signal); if (!controller.signal.aborted) { setItems(page.items); setNextCursor(page.nextCursor); } } catch (e) { if (!controller.signal.aborted) setLoadError(errorMessage(e, language)); } finally { if (!controller.signal.aborted) setLoading(false); } })();
     return () => controller.abort();
-  }, [getToken, reload]);
+  }, [getToken, reload, language, tr]);
   useEffect(() => {
     let active = true;
-    (async () => { try { const profile = await api<ProfileResponse>('/me/profile', await token()); if (active) setAiAllowed(!!profile.profile?.aiProcessingConsent); } catch { /* keyword matching still works */ } })();
+    (async () => { try { const value = await getToken(); if (!value) return; const profile = await api<ProfileResponse>('/me/profile', value); if (active) setAiAllowed(!!profile.profile?.aiProcessingConsent); } catch { /* keyword matching still works */ } })();
     return () => { active = false; };
   }, [getToken]);
   useEffect(() => {

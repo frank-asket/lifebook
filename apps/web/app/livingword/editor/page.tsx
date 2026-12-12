@@ -10,7 +10,7 @@ import type { TeachingDraft } from '../../../lib/livingword';
 const empty = { title: '', description: '', speaker: '', locale: 'en', kind: 'audio', mediaUrl: '', attribution: '', rightsReference: '', transcript: '', publish: false };
 export default function EditorialPage() { const { userId } = useAuth(); return <Editor key={userId ?? 'signed-out'} />; }
 function Editor() {
-  const { language } = useLanguage(); const tr = (en: string, fr: string) => language === 'fr' ? fr : en;
+  const { language, tr } = useLanguage();
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [rows, setRows] = useState<TeachingDraft[] | null>(null); const [form, setForm] = useState(empty); const [id, setId] = useState<string | null>(null);
   const [error, setError] = useState(''); const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false); const [retry, setRetry] = useState(0); const [dirty, setDirty] = useState(false); const [rights, setRights] = useState(false);
@@ -24,7 +24,7 @@ function Editor() {
     const controller = new AbortController(); setRows(null); setError(''); setForbidden(false);
     (async () => { try { const token = await getToken(); if (!token) throw new Error(tr('Please sign in again.', 'Reconnectez-vous.')); const value = await api<TeachingDraft[]>('/livingword/editor', token, { signal: controller.signal }); if (!controller.signal.aborted) setRows(value); } catch (e) { if (controller.signal.aborted) return; if (e instanceof ApiError && e.status === 403) setForbidden(true); else setError(errorMessage(e, language)); } })();
     return () => controller.abort();
-  }, [isLoaded, isSignedIn, getToken, retry, language]);
+  }, [isLoaded, isSignedIn, getToken, retry, language, tr]);
   function choose(row?: TeachingDraft) {
     if (busy || (dirty && !window.confirm(tr('Discard your unsaved editorial changes?', 'Abandonner vos modifications éditoriales ?')))) return;
     setId(row?.id ?? null); setRights(false); setDirty(false); setMessage('');

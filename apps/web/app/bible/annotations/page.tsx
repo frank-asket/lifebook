@@ -1,6 +1,6 @@
 'use client';
 import { useAuth } from '@clerk/nextjs';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, NotebookPen, ArrowRight } from 'lucide-react';
 import { Shell } from '../../../components/shell';
@@ -16,7 +16,7 @@ export default function SavedVerses() {
   </Shell>;
 }
 function SavedList({ language }: { language: 'en' | 'fr' }) {
-  const { getToken } = useAuth(); const tr = (en: string, fr: string) => language === 'fr' ? fr : en;
+  const { getToken } = useAuth(); const tr = useCallback((en: string, fr: string) => language === 'fr' ? fr : en, [language]);
   const [items, setItems] = useState<Mark[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [retry, setRetry] = useState(0);
   const [cursor, setCursor] = useState<string | null>(null); const [busy, setBusy] = useState(false); const [moreError, setMoreError] = useState('');
   const generation = useRef(0); const mounted = useRef(true);
@@ -25,7 +25,7 @@ function SavedList({ language }: { language: 'en' | 'fr' }) {
     const controller = new AbortController(); generation.current++; setLoading(true); setError(''); setItems([]); setCursor(null); setMoreError(''); setBusy(false);
     (async () => { try { const token = await getToken(); if (!token) throw new Error(tr('Please sign in again.', 'Reconnectez-vous.')); const result = await api<{ items: Mark[]; nextCursor: string | null }>('/bible-annotations/page', token, { signal: controller.signal }); if (!controller.signal.aborted) { setItems(result.items); setCursor(result.nextCursor); } } catch (e) { if (!controller.signal.aborted) setError(errorMessage(e, language)); } finally { if (!controller.signal.aborted) setLoading(false); } })();
     return () => controller.abort();
-  }, [getToken, retry, language]);
+  }, [getToken, retry, language, tr]);
   async function more() {
     if (!cursor || busy) return;
     const version = generation.current; setBusy(true); setMoreError('');

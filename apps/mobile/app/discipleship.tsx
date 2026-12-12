@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusReload } from '../lib/use-focus-reload';
 import { ActivityIndicator, Text } from 'react-native';
-import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useApp, useSession } from '../lib/app';
 import { api, requireToken } from '../lib/api';
 import { Button, Card, ErrorLine, Row, Screen } from '../components/ui';
@@ -17,12 +18,13 @@ export default function Discipleship() {
   const [id, setId] = useState<string | null>(typeof params.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(params.id) ? params.id : null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     const controller = new AbortController();
     setItems(null); setError('');
     api<PathSummary[]>('/paths', null, { signal: controller.signal }).then(rows => { if (!controller.signal.aborted) setItems(rows); }).catch(e => { if (!controller.signal.aborted) setError(errorMessage(e, lang)); });
     return () => controller.abort();
-  }, [attempt, lang]));
+  }, [lang]);
+  useFocusReload(load, attempt);
   if (id) return <PathReader key={`${id}:${session.userId ?? 'signed-out'}`} id={id} onBack={() => setId(null)} />;
   return <Screen title={tr('My Journey', 'Mon parcours')}>
     <Button kind="quiet" title={tr('Back to You', 'Retour à Vous')} onPress={() => router.navigate('/you')} />
@@ -51,7 +53,7 @@ function PathReader({ id, onBack }: { id: string; onBack: () => void }) {
   const saving = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const endpoint = `/paths/${encodeURIComponent(id)}`;
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     const controller = new AbortController();
     setError(''); setReady(false); setState(null);
     api<PathDetail>(endpoint, null, { signal: controller.signal }).then(value => { if (!controller.signal.aborted) setPath(value); }).catch(e => { if (!controller.signal.aborted) setError(errorMessage(e, lang)); });
@@ -65,7 +67,8 @@ function PathReader({ id, onBack }: { id: string; onBack: () => void }) {
       } catch (e) { if (!controller.signal.aborted) setPrivateError(errorMessage(e, lang)); }
     })();
     return () => controller.abort();
-  }, [endpoint, session.isSignedIn, session.getToken, lang, retry]));
+  }, [endpoint, session.isSignedIn, session.getToken, lang]);
+  useFocusReload(load, retry);
   const lesson = path?.lessons.find(value => value.id === lessonId) ?? path?.lessons[0];
   const done = !!state?.enrollment?.completions.some(value => value.lessonId === lesson?.id);
   async function write() {

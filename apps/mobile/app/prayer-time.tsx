@@ -54,7 +54,7 @@ export default function PrayerTime() {
       finally { if (!controller.signal.aborted) setInitializing(false); }
     })();
     return () => controller.abort();
-  }, [session.isSignedIn, session.getToken, reading, retrySession]);
+  }, [session.isSignedIn, session.getToken, reading, retrySession, t.pt.dayChanged, t.pt.sessionFailed]);
 
   // Each step slides in from the side it came from; with Reduce Motion it only fades.
   useEffect(() => {

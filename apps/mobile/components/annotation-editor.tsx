@@ -37,7 +37,7 @@ export function AnnotationEditor({ chapterId, locale, verse, onClose, onChanged 
       } catch (e) { if (!controller.signal.aborted) setError(errorMessage(e, lang)); }
     })();
     return () => controller.abort();
-  }, [passageId, locale, chapterId, session.getToken, retry]);
+  }, [passageId, locale, chapterId, session.getToken, retry, lang]);
   const close = () => {
     if (busy) return;
     if (!dirty) { onClose(); return; }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusReload } from '../lib/use-focus-reload';
 import { ActivityIndicator, Alert, BackHandler, Switch, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { api, useApp, useSession } from '../lib/app';
@@ -24,7 +25,7 @@ export default function PastoralCare() {
   const [retry, setRetry] = useState(0); const [busy, setBusy] = useState(false);
   const mounted = useRef(true); const saving = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     const controller = new AbortController(); setError(''); setItems(null); setStatus(null); setQueue([]);
     setDirectoryError('');
     api<Pastor[]>('/pastors', null, { signal: controller.signal }).then(rows => { if (!controller.signal.aborted) setPastors(rows); }).catch(e => { if (!controller.signal.aborted) setDirectoryError(errorMessage(e, lang)); });
@@ -39,7 +40,8 @@ export default function PastoralCare() {
       } catch (e) { if (!controller.signal.aborted) setError(errorMessage(e, lang)); }
     })();
     return () => controller.abort();
-  }, [session.isSignedIn, session.getToken, mode, retry, lang]));
+  }, [session.isSignedIn, session.getToken, mode, lang]);
+  useFocusReload(load, retry);
   async function pastorAction(id?: string, accepting?: boolean) {
     if (saving.current) return;
     saving.current = true; setBusy(true); setError('');
@@ -119,11 +121,12 @@ function Conversation({ id, viewer, onClose }: { id: string; viewer: 'member' | 
   const mounted = useRef(true); const saving = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const leave = useExit(!!draft, busy, onClose);
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     const controller = new AbortController(); setError(''); setThread(null);
     (async () => { try { const token = await requireToken(session.getToken); if (controller.signal.aborted) return; const value = await (viewer === 'member' ? care.get : care.case)(token, id, controller.signal); if (!controller.signal.aborted) setThread(value); } catch (e) { if (!controller.signal.aborted) setError(errorMessage(e, lang)); } })();
     return () => controller.abort();
-  }, [viewer, id, session.getToken, retry, lang]));
+  }, [viewer, id, session.getToken, lang]);
+  useFocusReload(load, retry);
   async function write(action: 'reply' | 'close' | 'delete') {
     if (saving.current || !thread) return;
     saving.current = true; setBusy(true); setError('');

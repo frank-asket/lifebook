@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useFocusReload } from '../lib/use-focus-reload';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
@@ -17,11 +18,12 @@ export default function LivingWord() {
   const params = useLocalSearchParams<{ id?: string }>();
   const [id, setId] = useState<string | null>(typeof params.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(params.id) ? params.id : null);
   useEffect(() => { setPage(1); }, [lang]);
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     const controller = new AbortController(); setData(null); setError('');
     api<TeachingPage>(`/livingword?locale=${lang}&q=${encodeURIComponent(search)}&page=${page}`, null, { signal: controller.signal }).then(value => { if (!controller.signal.aborted) setData(value); }).catch(e => { if (!controller.signal.aborted) setError(errorMessage(e, lang)); });
     return () => controller.abort();
-  }, [lang, search, page, retry]));
+  }, [lang, search, page]);
+  useFocusReload(load, retry);
   if (id) return <TeachingDetail key={id} id={id} onBack={() => setId(null)} />;
   return <Screen title="LivingWord"><Button kind="quiet" title={tr('Back to You', 'Retour à Vous')} onPress={() => router.navigate('/you')} />
     <Text style={{ color: c.muted, fontSize: 16, lineHeight: 25 }}>{tr('Approved teachings in your language. Nothing plays automatically.', 'Des enseignements approuvés dans votre langue. Rien ne se lance automatiquement.')}</Text>
@@ -37,11 +39,12 @@ export default function LivingWord() {
 function TeachingDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const { c, lang } = useApp(); const tr = (en: string, fr: string) => lang === 'fr' ? fr : en;
   const [item, setItem] = useState<Teaching | null>(null); const [error, setError] = useState(''); const [retry, setRetry] = useState(0);
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     const controller = new AbortController(); setItem(null); setError('');
     api<Teaching>(`/livingword/${encodeURIComponent(id)}`, null, { signal: controller.signal }).then(value => { if (!controller.signal.aborted) setItem(value); }).catch(e => { if (!controller.signal.aborted) setError(errorMessage(e, lang)); });
     return () => controller.abort();
-  }, [id, retry, lang]));
+  }, [id, lang]);
+  useFocusReload(load, retry);
   return <Screen title={item?.title ?? 'LivingWord'}><Button kind="quiet" title={tr('All teachings', 'Tous les enseignements')} onPress={onBack} />
     {error ? <ErrorLine message={error} onRetry={() => setRetry(n => n + 1)} /> : !item ? <ActivityIndicator accessibilityLabel={tr('Loading teaching', 'Chargement de l’enseignement')} color={c.accent} /> : <>
       <Text style={{ color: c.deep }}>{item.speaker} · {item.locale.toUpperCase()}</Text><Text style={{ color: c.ink, fontSize: 16, lineHeight: 25 }}>{item.description}</Text>

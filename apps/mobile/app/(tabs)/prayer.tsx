@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusReload } from '../../lib/use-focus-reload';
 import { ActivityIndicator, Switch, Text, TextInput, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api, useApp, useSession } from '../../lib/app';
 import { Button, Card, ErrorLine, Row, Screen, SectionLabel, Segmented } from '../../components/ui';
@@ -36,12 +37,13 @@ export default function Prayer() {
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const date = (v: string) => new Date(v).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short' });
 
-  useFocusEffect(useCallback(() => {
-  if (!session.isSignedIn) return;
+  const load = useCallback(() => {
+    if (!session.isSignedIn) return;
     let active = true; setLoadError('');
     requireToken(session.getToken).then(token => active ? api<{ items: PrayerSummary[]; nextCursor: string | null }>(`/prayers/page${filter === 'all' ? '' : `?status=${filter}`}`, token) : null).then(page => { if (active && page) { setItems(page.items); setNextCursor(page.nextCursor); } }).catch(() => { if (active) setLoadError(t.prayer.error); });
     return () => { active = false; };
-  }, [session.isSignedIn, session.getToken, reload, filter, t.prayer.error]));
+  }, [session.isSignedIn, session.getToken, filter, t.prayer.error]);
+  useFocusReload(load, reload);
 
   useEffect(() => {
     if (!session.isSignedIn) return;

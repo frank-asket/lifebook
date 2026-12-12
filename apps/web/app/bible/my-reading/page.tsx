@@ -10,8 +10,7 @@ import { passageLabel } from '../../../lib/scripture';
 import { errorMessage } from '../../../lib/errors';
 
 export default function MyReadingPage() {
-  const { language: locale } = useLanguage();
-  const tr = (en: string, fr: string) => locale === 'fr' ? fr : en;
+  const { language: locale, tr } = useLanguage();
   const { getToken, isSignedIn, isLoaded, userId } = useAuth();
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [loadedFor, setLoadedFor] = useState<string>();
@@ -31,12 +30,13 @@ export default function MyReadingPage() {
       setEnrollments(plans); setHistory(entries); setLoadedFor(userId ?? undefined);
     } catch (e) { if (version === requestVersion.current) setError(errorMessage(e, locale)); }
     finally { if (version === requestVersion.current) setLoading(false); }
-  }, [getToken, locale, userId]);
+  }, [getToken, locale, userId, tr]);
   useEffect(() => {
     setEnrollments([]); setHistory([]);
     if (!isLoaded) { setLoading(true); return; }
     if (isSignedIn) void load(); else setLoading(false);
-    return () => { requestVersion.current++; };
+    const request = requestVersion;
+    return () => { request.current++; };
   }, [isSignedIn, isLoaded, load]);
   const complete = async (id: string, day: number) => {
     const version = requestVersion.current;

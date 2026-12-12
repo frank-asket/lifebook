@@ -58,7 +58,7 @@ export function ReflectionDetail({ kind, id, onClose, onChanged }: { kind: 'dail
       } catch (e) { if (!controller.signal.aborted) setLoadError(errorMessage(e, lang)); }
     })();
     return () => controller.abort();
-  }, [kind, id, session.isSignedIn, session.getToken, retry]);
+  }, [kind, id, session.isSignedIn, session.getToken, retry, lang]);
   const dirty = personal !== null && draft !== personal.reflection;
   const close = () => {
     if (saving.current) return;

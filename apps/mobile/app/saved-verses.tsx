@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusReload } from '../lib/use-focus-reload';
 import { ActivityIndicator, Text } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useApp, useSession } from '../lib/app';
 import { api, requireToken } from '../lib/api';
 import type { Annotation } from '../lib/annotations';
@@ -23,7 +24,7 @@ export default function SavedVerses() {
   const [moreError, setMoreError] = useState('');
   const generation = useRef(0); const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     if (!session.isSignedIn) return;
     const controller = new AbortController();
     generation.current++; setItems(null); setError(''); setCursor(null); setMoreError(''); setMoreBusy(false);
@@ -36,7 +37,8 @@ export default function SavedVerses() {
       } catch (e) { if (!controller.signal.aborted) setError(errorMessage(e, lang)); }
     })();
     return () => controller.abort();
-  }, [session.isSignedIn, session.getToken, lang, retry]));
+  }, [session.isSignedIn, session.getToken, lang]);
+  useFocusReload(load, retry);
   async function more() {
     if (!cursor || moreBusy) return;
     const version = generation.current; setMoreBusy(true); setMoreError('');

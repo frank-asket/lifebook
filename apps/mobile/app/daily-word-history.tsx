@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
+import { useFocusReload } from '../lib/use-focus-reload';
 import { ActivityIndicator, Text } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useApp, useSession } from '../lib/app';
 import { api, requireToken } from '../lib/api';
 import { errorMessage } from '../../web/lib/errors';
@@ -18,7 +19,7 @@ export default function DailyWordHistory() {
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     const controller = new AbortController();
     setItems(null); setError('');
     if (!session.isSignedIn) return;
@@ -31,7 +32,8 @@ export default function DailyWordHistory() {
       } catch (e) { if (!controller.signal.aborted) setError(errorMessage(e, lang)); }
     })();
     return () => controller.abort();
-  }, [session.isSignedIn, session.getToken, lang, retry]));
+  }, [session.isSignedIn, session.getToken, lang]);
+  useFocusReload(load, retry);
   return <Screen title={tr('Daily Word history', 'Historique de la Parole du jour')}>
     <Button kind="quiet" title={tr('Back to You', 'Retour à Vous')} onPress={() => router.navigate('/you')} />
     <Text style={{ color: c.muted, fontSize: 16, lineHeight: 24 }}>{tr('Revisit your steps and private reflections. Opening a past day does not change its progress.', 'Retrouvez vos étapes et vos réflexions privées. Ouvrir une journée passée ne modifie pas sa progression.')}</Text>

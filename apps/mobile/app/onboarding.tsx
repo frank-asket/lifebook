@@ -44,7 +44,7 @@ export default function Onboarding() {
       setForm(next); setOriginal(JSON.stringify(next));
     });
     return () => controller.abort();
-  }, [session.isSignedIn, session.getToken, attempt]);
+  }, [session.isSignedIn, session.getToken, attempt, lang]);
 
   const leave = useCallback(() => {
     if (saving) return;

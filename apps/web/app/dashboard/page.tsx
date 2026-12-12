@@ -19,8 +19,7 @@ type HomeSummary = { prayer: { total: number; awaiting: number; answered: number
 type TodaySession = { journeyDate: string; status: 'IN_PROGRESS' | 'COMPLETED'; steps: { step: string }[] };
 
 export default function Dashboard() {
-  const { language } = useLanguage();
-  const tr = (en: string, fr: string) => language === 'fr' ? fr : en;
+  const { language, tr } = useLanguage();
   const { user } = useUser();
   const { getToken, isSignedIn } = useAuth();
   const { word, loading: wordLoading, error: wordError, date, retry: retryWord } = useDailyWord();
@@ -48,7 +47,7 @@ export default function Dashboard() {
       if (home.status === 'fulfilled') setSummary(home.value); else setSummaryError(true);
     })();
     return () => { active = false; };
-  }, [getToken, language, retry]);
+  }, [getToken, language, retry, tr]);
   useEffect(() => {
     if (!isSignedIn || !date) return;
     let active = true; setWeekFailed(false);

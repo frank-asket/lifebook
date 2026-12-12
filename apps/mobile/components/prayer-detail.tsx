@@ -39,7 +39,7 @@ export function PrayerDetail({ id, onClose, onChanged }: { id: string; onClose: 
       } catch (e) { if (!controller.signal.aborted) setError(errorMessage(e, lang)); }
     })();
     return () => controller.abort();
-  }, [path, session.getToken, attempt]);
+  }, [path, session.getToken, attempt, lang]);
 
   const close = () => {
     if (busy || guidanceBusy) return;

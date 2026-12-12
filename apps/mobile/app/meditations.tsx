@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
+import { useFocusReload } from '../lib/use-focus-reload';
 import { ActivityIndicator, Text } from 'react-native';
-import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useApp, useSession } from '../lib/app';
 import { api, requireToken } from '../lib/api';
 import { ApiError } from '../../web/lib/api';
@@ -21,7 +22,7 @@ export default function Meditations() {
   const [retry, setRetry] = useState(0);
   const params = useLocalSearchParams<{ id?: string }>();
   const [selected, setSelected] = useState<string | null>(typeof params.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(params.id) ? params.id : null);
-  useFocusEffect(useCallback(() => {
+  const load = useCallback(() => {
     const controller = new AbortController();
     setItems(null); setError('');
     if (collection !== 'today' && !session.isSignedIn) return;
@@ -40,7 +41,8 @@ export default function Meditations() {
       }
     })();
     return () => controller.abort();
-  }, [collection, lang, session.isSignedIn, session.getToken, retry]));
+  }, [collection, lang, session.isSignedIn, session.getToken]);
+  useFocusReload(load, retry);
   return <Screen title={tr('Meditations', 'Méditations')}>
     <Button kind="quiet" title={tr('Back to Prayer', 'Retour à la prière')} onPress={() => router.navigate('/prayer')} />
     <Text style={{ color: c.muted, fontSize: 16, lineHeight: 24 }}>{tr('Return to a reflection, save a meditation for later, or find a quiet moment today.', 'Retrouvez une réflexion, gardez une méditation pour plus tard ou prenez un moment de calme aujourd’hui.')}</Text>

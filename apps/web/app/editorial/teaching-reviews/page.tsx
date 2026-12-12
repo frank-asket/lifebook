@@ -10,8 +10,7 @@ import { reviewPayload, type TeachingReviewDraft } from '../../../lib/teaching-r
 
 export default function ReviewsPage() { const { userId } = useAuth(); return <Reviews key={userId ?? 'signed-out'} />; }
 function Reviews() {
-  const { isLoaded, isSignedIn, getToken } = useAuth(); const { language } = useLanguage();
-  const tr = (en: string, fr: string) => language === 'fr' ? fr : en;
+  const { isLoaded, isSignedIn, getToken } = useAuth(); const { language, tr } = useLanguage();
   const [rows, setRows] = useState<TeachingReviewDraft[] | null>(null); const [draft, setDraft] = useState<TeachingReviewDraft | null>(null);
   const [dirty, setDirty] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [message, setMessage] = useState(''); const [forbidden, setForbidden] = useState(false); const [retry, setRetry] = useState(0);
   const saving = useRef(false); const mounted = useRef(false);
@@ -23,13 +22,13 @@ function Reviews() {
     const click = (event: MouseEvent) => { const link = event.target instanceof Element ? event.target.closest('a[href]') : null; if (link && link.getAttribute('target') !== '_blank' && !window.confirm(tr('Discard unsaved review notes?', 'Abandonner les notes non enregistrées ?'))) { event.preventDefault(); event.stopPropagation(); } };
     window.addEventListener('beforeunload', unload); document.addEventListener('click', click, true);
     return () => { window.removeEventListener('beforeunload', unload); document.removeEventListener('click', click, true); };
-  }, [dirty, language]);
+  }, [dirty, language, tr]);
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;
     const controller = new AbortController(); setError(''); setForbidden(false);
     (async () => { try { const token = await getToken(); if (!token) throw new Error(tr('Please sign in again.', 'Reconnectez-vous.')); const result = await api<TeachingReviewDraft[]>('/teaching-reviews', token, { signal: controller.signal }); if (!controller.signal.aborted) setRows(result); } catch (e) { if (!controller.signal.aborted) { if (e instanceof ApiError && e.status === 403) setForbidden(true); else setError(errorMessage(e, language)); } } })();
     return () => controller.abort();
-  }, [isLoaded, isSignedIn, getToken, retry]);
+  }, [isLoaded, isSignedIn, getToken, retry, language, tr]);
   async function save() {
     if (!draft || saving.current) return;
     saving.current = true; setBusy(true); setError(''); setMessage('');

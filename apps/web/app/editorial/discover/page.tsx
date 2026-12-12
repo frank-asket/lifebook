@@ -10,7 +10,7 @@ import type { DiscoveryPage, DiscoverySources } from '../../../lib/teaching-disc
 
 export default function DiscoveryPageRoute() { const { userId } = useAuth(); return <Discovery key={userId ?? 'signed-out'} />; }
 function Discovery() {
-  const { isLoaded, isSignedIn, getToken } = useAuth(); const { language } = useLanguage(); const tr = (en: string, fr: string) => language === 'fr' ? fr : en;
+  const { isLoaded, isSignedIn, getToken } = useAuth(); const { language, tr } = useLanguage();
   const [sources, setSources] = useState<DiscoverySources | null>(null); const [channel, setChannel] = useState(''); const [data, setData] = useState<DiscoveryPage | null>(null);
   const [error, setError] = useState(''); const [forbidden, setForbidden] = useState(false); const [busy, setBusy] = useState(false); const [retry, setRetry] = useState(0);
   const [savingVideo, setSavingVideo] = useState(''); const [savedVideos, setSavedVideos] = useState<string[]>([]); const [savedMessage, setSavedMessage] = useState('');
@@ -23,7 +23,7 @@ function Discovery() {
     const controller = new AbortController(); setSources(null); setError(''); setForbidden(false);
     (async () => { try { const token = await getToken(); if (!token) throw new Error(tr('Please sign in again.', 'Reconnectez-vous.')); const result = await api<DiscoverySources>('/teaching-discovery/sources', token, { signal: controller.signal }); if (!controller.signal.aborted) { setSources(result); setChannel(result.sources[0]?.id ?? ''); setData(null); } } catch (e) { if (!controller.signal.aborted) { if (e instanceof ApiError && e.status === 403) setForbidden(true); else setError(errorMessage(e, language)); } } })();
     return () => controller.abort();
-  }, [isLoaded, isSignedIn, getToken, retry]);
+  }, [isLoaded, isSignedIn, getToken, retry, language, tr]);
   async function discover(pageToken?: string) {
     if (busy || (request.current && !request.current.signal.aborted) || !sources?.enabled || !channel) return;
     request.current?.abort(); const controller = new AbortController(); request.current = controller;

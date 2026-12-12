@@ -85,10 +85,10 @@ export default function BibleReader({ initialLocale, initialChapter, initialVers
         const requestedBook = target?.split('.')[0];
         setBookId(items.find(x => x.id === requestedBook)?.id ?? items.find(x => x.id === 'GEN')?.id ?? items[0]?.id ?? '');
       })
-      .catch(e => { if (!abort.signal.aborted) setError(errorMessage(e, language)); })
+      .catch(e => { if (!abort.signal.aborted) setError(errorMessage(e, locale)); })
       .finally(() => { if (!abort.signal.aborted) setBooksBusy(false); });
     return () => abort.abort();
-  }, [locale, version.id, retry, ready, versionsReady]);
+  }, [locale, version.id, retry, ready, versionsReady, target]);
 
   useEffect(() => {
     if (!bookId) { setChaptersBusy(false); return; }
@@ -100,10 +100,10 @@ export default function BibleReader({ initialLocale, initialChapter, initialVers
         const numbered = items.filter(x => /^\d+$/.test(x.number));
         setChapters(numbered); setChapterId(numbered.find(x => x.id === target)?.id ?? numbered[0]?.id ?? '');
       })
-      .catch(e => { if (!abort.signal.aborted) setError(errorMessage(e, language)); })
+      .catch(e => { if (!abort.signal.aborted) setError(errorMessage(e, locale)); })
       .finally(() => { if (!abort.signal.aborted) setChaptersBusy(false); });
     return () => abort.abort();
-  }, [bookId, locale, version.id, retry]);
+  }, [bookId, locale, version.id, retry, target]);
 
   useEffect(() => {
     if (!chapterId) { setContentBusy(false); return; }
@@ -111,7 +111,7 @@ export default function BibleReader({ initialLocale, initialChapter, initialVers
     setContentBusy(true); setError(''); setContent(null);
     bibleApi.chapter(chapterId, locale, version.id, abort.signal)
       .then(data => { if (!abort.signal.aborted) setContent(data); })
-      .catch(e => { if (!abort.signal.aborted) setError(errorMessage(e, language)); })
+      .catch(e => { if (!abort.signal.aborted) setError(errorMessage(e, locale)); })
       .finally(() => { if (!abort.signal.aborted) setContentBusy(false); });
     return () => abort.abort();
   }, [chapterId, locale, version.id, retry]);

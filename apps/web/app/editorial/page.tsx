@@ -11,7 +11,7 @@ import { draftFrom, editorialPayload, newDraft, newLesson, type ContentDraft, ty
 
 export default function EditorialPage() { const { userId } = useAuth(); return <Editor key={userId ?? 'signed-out'} />; }
 function Editor() {
-  const { language } = useLanguage(); const tr = (en: string, fr: string) => language === 'fr' ? fr : en;
+  const { language, tr } = useLanguage();
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [starterIndex, setStarterIndex] = useState(0);
   const [kind, setKind] = useState<ContentKind>('meditations');
@@ -27,7 +27,7 @@ function Editor() {
     const controller = new AbortController(); setRows(null); setError(''); setForbidden(false);
     (async () => { try { const token = await getToken(); if (!token) throw new Error(tr('Please sign in again.', 'Reconnectez-vous.')); const result = await api<EditorialRecord[]>(`/editorial/${kind}`, token, { signal: controller.signal }); if (!controller.signal.aborted) setRows(result); } catch (e) { if (!controller.signal.aborted) { if (e instanceof ApiError && e.status === 403) setForbidden(true); else setError(errorMessage(e, language)); } } })();
     return () => controller.abort();
-  }, [isLoaded, isSignedIn, getToken, kind, retry]);
+  }, [isLoaded, isSignedIn, getToken, kind, retry, language, tr]);
   useEffect(() => {
     if (!dirty) return;
     const guard = (event: MouseEvent) => {
@@ -40,7 +40,7 @@ function Editor() {
     };
     document.addEventListener('click', guard, true);
     return () => document.removeEventListener('click', guard, true);
-  }, [dirty, language]);
+  }, [dirty, language, tr]);
   const canDiscard = () => !dirty || window.confirm(tr('Discard your unsaved content changes?', 'Abandonner vos modifications non enregistrées ?'));
   function changeKind(value: ContentKind) { if (pending.current || !canDiscard()) return; setKind(value); setRecord(null); setDraft(newDraft()); setDirty(false); setReviewed(false); setMessage(''); }
   async function choose(row?: EditorialRecord) {

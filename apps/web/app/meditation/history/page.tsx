@@ -27,7 +27,7 @@ export default function HistoryPage() {
       .catch(e => { if (active) setError(errorMessage(e, language)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [isLoaded, isSignedIn, userId, getToken, retry]);
+  }, [isLoaded, isSignedIn, userId, getToken, retry, language]);
   return <Shell title={tr('Meditation History','Historique des méditations')}><div className="meditation-page">
     <header className="meditation-page-header"><div><span className="meditation-kicker">{tr('YOUR JOURNEY','VOTRE PARCOURS')}</span><h1>{tr('Meditation history','Historique des méditations')}</h1><p>{tr('Revisit the Scriptures you have spent time with.','Retrouvez les Écritures que vous avez méditées.')}</p></div><Link className="btn btn-soft" href="/meditation">{tr('Today’s meditation','Méditation du jour')} →</Link></header>
     {!isLoaded || loading ? <section className="meditation-status-card" role="status">{tr('Loading your history…','Chargement de votre historique…')}</section>
