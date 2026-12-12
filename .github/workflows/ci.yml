@@ -38,8 +38,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @lifebook/api prisma:generate
       - run: pnpm --filter @lifebook/api exec prisma validate
+      - run: pnpm lint
       - name: Replay migrations only into the disposable CI database
         run: pnpm --filter @lifebook/api exec prisma migrate deploy
+      # Exit code 2 means the applied migrations and schema.prisma disagree.
+      - name: Fail when the database and schema.prisma drift apart
+        run: pnpm --filter @lifebook/api exec prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
       - run: pnpm --filter @lifebook/api build
       # One file at a time: the database tests share one database (e.g. the backfill scans every reflection).
       - run: node --test --test-concurrency=1 apps/api/test/*.test.cjs

@@ -1,5 +1,5 @@
 import { database } from '../common/database';
-import { BadRequestException, Injectable, NotFoundException, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, OnModuleDestroy } from '@nestjs/common';
 import { decryptNote, encryptNote } from './note-crypto';
 import { MeditationService } from '../meditation/meditation.service';
 

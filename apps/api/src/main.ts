@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
+import helmet from 'helmet';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
@@ -17,6 +18,9 @@ async function bootstrap() {
 
   // Render stops a container with SIGTERM: run onModuleDestroy so the Prisma pool closes cleanly.
   app.enableShutdownHooks();
+
+  // Security headers. The API serves JSON only, so a page CSP would add nothing.
+  app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
   const proxyHops = Number(process.env.TRUST_PROXY_HOPS || '0');
   if (!Number.isInteger(proxyHops) || proxyHops < 0 || proxyHops > 3) throw new Error('TRUST_PROXY_HOPS must be between 0 and 3');

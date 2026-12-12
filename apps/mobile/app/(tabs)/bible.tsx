@@ -101,7 +101,7 @@ export default function Bible() {
     const key = `${bibleLocale}:${content.id}:${prefs.verse}`;
     if (positioned.current === key) return;
     for (const paragraph of Object.values(positions.current)) {
-      const line = paragraph.lines?.find(value => new RegExp(`(^|\\D)${prefs.verse} `).test(value.text));
+      const line = paragraph.lines?.find(value => new RegExp(`(^|\\D)${prefs.verse}\\s`).test(value.text));
       if (line && paragraph.top !== undefined) {
         scroller.current?.scrollTo({ y: Math.max(0, paragraph.top + line.y - 24), animated: false });
         positioned.current = key; return;

@@ -1,6 +1,6 @@
 import { database } from '../common/database';
 import { Injectable, NotFoundException, OnModuleDestroy } from '@nestjs/common';
-import { PrismaClient, StudyMethod } from '@prisma/client';
+import { StudyMethod } from '@prisma/client';
 import { MeditationService } from '../meditation/meditation.service';
 
 @Injectable()
