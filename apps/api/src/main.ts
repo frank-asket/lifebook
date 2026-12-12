@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { allowedOrigins } from './config/cors';
 import { encryptReflection } from './security/reflection-crypto';
 
 async function bootstrap() {
@@ -14,6 +15,9 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule);
 
+  // Render stops a container with SIGTERM: run onModuleDestroy so the Prisma pool closes cleanly.
+  app.enableShutdownHooks();
+
   const proxyHops = Number(process.env.TRUST_PROXY_HOPS || '0');
   if (!Number.isInteger(proxyHops) || proxyHops < 0 || proxyHops > 3) throw new Error('TRUST_PROXY_HOPS must be between 0 and 3');
   app.getHttpAdapter().getInstance().set('trust proxy', proxyHops || false);
@@ -21,23 +25,9 @@ async function bootstrap() {
   // API version prefix
   app.setGlobalPrefix('api/v1');
 
-  // Allowed frontend origins
-  const defaultOrigins = [
-    'https://lifebook-inky.vercel.app',
-    'https://lifebook-marketing.vercel.app',
-  ];
-
-  const configuredOrigins = (process.env.CORS_ORIGINS || '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-
-  const allowedOrigins = [
-    ...new Set([...defaultOrigins, ...configuredOrigins]),
-  ];
-
+  // Allowed frontend origins: CORS_ORIGINS only (see config/cors.ts).
   app.enableCors({
-    origin: allowedOrigins,
+    origin: allowedOrigins(),
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: false,
